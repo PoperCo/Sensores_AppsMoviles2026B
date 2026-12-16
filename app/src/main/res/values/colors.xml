@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fondo">#F7F3EB</color>
+    <color name="papel">#FFFCF7</color>
+    <color name="texto">#302C27</color>
+    <color name="texto_secundario">#6D6358</color>
+    <color name="terracota">#994A2D</color>
+    <color name="verde">#48644A</color>
+    <color name="borde">#DFD4C5</color>
+    <color name="suave">#EEE5D8</color>
+    <color name="blanco">#FFFFFF</color>
+</resources>

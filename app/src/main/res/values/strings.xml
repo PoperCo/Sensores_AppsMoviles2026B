@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sensor de mesa</string>
+    <string name="tapa_abierta">Abierto</string>
+    <string name="tapa_cerrada">Cerrado</string>
+    <string name="tapa_no_disponible">Sin tapa automática</string>
+    <string name="listo">Agita o toca</string>
+    <string name="salando">¡Una pizca!</string>
+    <string name="cerrado_titulo">Destapa para servir</string>
+    <string name="vacio_titulo">Vacío</string>
+    <string name="ayuda_boton">Toca para servir</string>
+    <string name="rellenar">Rellenar</string>
+    <string name="sal_rellenada">Lleno</string>
+    <string name="salero_descripcion">Salero. Toca para servir una pizca.</string>
+    <string name="salero_cerrado_descripcion">Salero cerrado. Descubre la parte superior del teléfono para abrirlo.</string>
+    <string name="salero_vacio_descripcion">Salero vacío. Pulsa Rellenar.</string>
+    <string name="sal_etiqueta">SAL</string>
+</resources>
