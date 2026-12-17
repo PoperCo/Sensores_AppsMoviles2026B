@@ -37,4 +37,54 @@ class CalculosSensoresTest {
         assertFalse(detector.hay_movimiento)
     }
 
+    @Test fun nivelInicialUsaLaGravedad() {
+        val filtro = FiltroNivel()
+        assertFalse(filtro.listo)
+        filtro.actualizarAcelerometro(0f, 0f, 9.81f, 20_000_000L)
+        assertTrue(filtro.listo)
+        assertEquals(0f, filtro.inclinacion, 0.01f)
+    }
+
+    @Test fun inclinacionInicialReconoceTreintaGrados() {
+        val filtro = FiltroNivel()
+        filtro.actualizarAcelerometro(4.905f, 0f, 8.4957f, 20_000_000L)
+        assertEquals(30f, filtro.inclinacion, 0.05f)
+        assertEquals(30f, filtro.lateral, 0.05f)
+    }
+
+    @Test fun giroscopioCambiaElNivelSinNuevasMuestrasDeAcelerometro() {
+        val filtro = FiltroNivel()
+        filtro.actualizarAcelerometro(0f, 0f, 9.81f, 20_000_000L)
+        filtro.actualizarGiroscopio(1f, 0f, 0f, 20_000_000L)
+        for (i in 2..51) filtro.actualizarGiroscopio(1f, 0f, 0f, i * 20_000_000L)
+        // 1 rad/s durante 1 segundo = aproximadamente 57,3 grados.
+        assertEquals(57.3f, filtro.inclinacion, 0.1f)
+    }
+
+    @Test fun acelerometroCorrigeLaDeriva() {
+        val filtro = FiltroNivel()
+        filtro.actualizarAcelerometro(4.905f, 0f, 8.4957f, 20_000_000L)
+        for (i in 2..200) filtro.actualizarAcelerometro(0f, 0f, 9.81f, i * 20_000_000L)
+        assertEquals(0f, filtro.inclinacion, 0.1f)
+    }
+
+    @Test fun bocaAbajoNoEsNiveladoConPantallaHaciaArriba() {
+        val filtro = FiltroNivel()
+        filtro.actualizarAcelerometro(0f, 0f, -9.81f, 20_000_000L)
+        assertEquals(180f, filtro.inclinacion, 0.01f)
+    }
+
+    @Test fun noInicializaConUnaSacudidaFuerte() {
+        val filtro = FiltroNivel()
+        filtro.actualizarAcelerometro(20f, 0f, 0f, 20_000_000L)
+        assertFalse(filtro.listo)
+    }
+
+    @Test fun pausaLargaNoIntegraElTiempoEnSegundoPlano() {
+        val filtro = FiltroNivel()
+        filtro.actualizarAcelerometro(0f, 0f, 9.81f, 20_000_000L)
+        filtro.actualizarGiroscopio(1f, 0f, 0f, 20_000_000L)
+        filtro.actualizarGiroscopio(1f, 0f, 0f, 2_000_000_000L)
+        assertEquals(0f, filtro.inclinacion, 0.01f)
+    }
 }

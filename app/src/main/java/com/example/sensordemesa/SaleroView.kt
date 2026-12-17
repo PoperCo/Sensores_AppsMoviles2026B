@@ -25,6 +25,11 @@ class SaleroView @JvmOverloads constructor(
     private val rectangulo = RectF()
     private val frasco = Path()
     private val sal = Path()
+    private val distribucion = DistribucionSal()
+    private var gravedad_x_objetivo = 0f
+    private var gravedad_y_objetivo = 1f
+    private var gravedad_x_actual = 0f
+    private var gravedad_y_actual = 1f
     private val letra = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     private val vidrio = LinearGradient(30f, 0f, 330f, 0f,
         intArrayOf(Color.rgb(197, 204, 192), Color.rgb(248, 249, 238),
@@ -68,8 +73,10 @@ class SaleroView @JvmOverloads constructor(
         invalidate()
     }
 
-    fun mover(x: Float, intensidad: Float) {
-        inclinacion_objetivo = (-x / 9.81f * 3.5f).coerceIn(-3.5f, 3.5f)
+    fun mover(x: Float, y: Float, intensidad: Float) {
+        gravedad_x_objetivo = -x
+        gravedad_y_objetivo = y
+        inclinacion_objetivo = (-x * 3.5f).coerceIn(-3.5f, 3.5f)
         if (intensidad > 0.2f) {
             fuerza = (intensidad / 3f).coerceIn(0f, 1f)
             ultimo_movimiento = SystemClock.uptimeMillis()
@@ -86,8 +93,8 @@ class SaleroView @JvmOverloads constructor(
             val indice = siguiente_particula++ % part_x.size
             part_x[indice] = 108f + (i % 5) * 36f + Random.nextFloat() * 6f
             part_y[indice] = 88f
-            part_vx[indice] = (Random.nextFloat() - 0.5f) * 240f
-            part_vy[indice] = -70f - Random.nextFloat() * 200f
+            part_vx[indice] = gravedad_x_objetivo * 150f + (Random.nextFloat() - 0.5f) * 100f
+            part_vy[indice] = gravedad_y_objetivo * 150f - 30f - Random.nextFloat() * 65f
             part_vida[indice] = 1.3f + Random.nextFloat() * 0.25f
         }
         invalidate()
@@ -116,6 +123,8 @@ class SaleroView @JvmOverloads constructor(
         ultimo_cuadro = ahora
         val impulso = fuerza * exp(-(ahora - ultimo_movimiento) / 220f)
         inclinacion_actual += (inclinacion_objetivo - inclinacion_actual) * 0.15f
+        gravedad_x_actual += (gravedad_x_objetivo - gravedad_x_actual) * 0.18f
+        gravedad_y_actual += (gravedad_y_objetivo - gravedad_y_actual) * 0.18f
         val angulo = inclinacion_actual + sin(ahora / 42f) * impulso * 2.5f
 
         lienzo.save()
@@ -136,14 +145,15 @@ class SaleroView @JvmOverloads constructor(
         lienzo.save()
         lienzo.clipPath(frasco)
         if (proporcion > 0f) {
-            val superficie = 638f - proporcion * 470f
-            val pendiente = inclinacion_actual * 6f
+            distribucion.actualizar(gravedad_x_actual, gravedad_y_actual, proporcion)
             sal.reset()
-            sal.moveTo(20f, superficie + pendiente)
-            sal.quadTo(180f, superficie - sin(ahora / 75f) * impulso * 12f, 340f, superficie - pendiente)
-            sal.lineTo(340f, 660f)
-            sal.lineTo(20f, 660f)
-            sal.close()
+            if (distribucion.cantidad_puntos > 0) {
+                sal.moveTo(distribucion.puntos[0], distribucion.puntos[1])
+                for (i in 1 until distribucion.cantidad_puntos) {
+                    sal.lineTo(distribucion.puntos[i * 2], distribucion.puntos[i * 2 + 1])
+                }
+                sal.close()
+            }
             pincel.color = Color.rgb(249, 244, 222)
             lienzo.drawPath(sal, pincel)
             lienzo.save()
@@ -217,7 +227,8 @@ class SaleroView @JvmOverloads constructor(
         for (i in part_vida.indices) {
             if (part_vida[i] <= 0f) continue
             part_vida[i] -= segundos
-            part_vy[i] += 520f * segundos
+            part_vx[i] += gravedad_x_actual * 520f * segundos
+            part_vy[i] += gravedad_y_actual * 520f * segundos
             part_x[i] += part_vx[i] * segundos
             part_y[i] += part_vy[i] * segundos
             hay_particulas = true
@@ -227,7 +238,8 @@ class SaleroView @JvmOverloads constructor(
             lienzo.drawCircle(part_x[i] - 0.4f, part_y[i] - 0.4f, 1.25f, pincel)
         }
         lienzo.restore()
-        if (isShown && (hay_particulas || impulso > 0.02f || abs(inclinacion_actual - inclinacion_objetivo) > 0.02f)) {
+        val asentando = abs(gravedad_x_actual - gravedad_x_objetivo) + abs(gravedad_y_actual - gravedad_y_objetivo) > 0.005f
+        if (isShown && (hay_particulas || asentando || impulso > 0.02f || abs(inclinacion_actual - inclinacion_objetivo) > 0.02f)) {
             postInvalidateOnAnimation()
         }
     }
